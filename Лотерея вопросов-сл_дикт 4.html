@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Тренажер Вопросов</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #1e3a5f 0%, #0d9488 50%, #1e3a5f 100%);
+      min-height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .container {
+      position: relative;
+      width: 100%;
+      max-width: 1100px;
+      padding: 20px;
+    }
+
+    .header {
+      text-align: center;
+      color: white;
+      margin-bottom: 20px;
+    }
+
+    .header h1 {
+      font-size: 2.5rem;
+      text-shadow: 0 4px 8px rgba(0,0,0,0.3);
+      letter-spacing: 2px;
+    }
+
+    .header p {
+      font-size: 1.1rem;
+      opacity: 0.8;
+      margin-top: 10px;
+    }
+
+    .questions-left {
+      background: rgba(255,255,255,0.2);
+      padding: 10px 20px;
+      border-radius: 20px;
+      display: inline-block;
+      margin-top: 10px;
+    }
+
+    /* Main Layout */
+    .main-content {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+      justify-content: center;
+      flex-wrap: nowrap;
+    }
+
+    /* Lottery Machine */
+    .machine-container {
+      position: relative;
+      width: 400px;
+      flex: 0 0 400px;
+    }
+
+    .machine {
+      position: relative;
+      width: 400px;
+      height: 400px;
+      margin: 0 auto;
+    }
+
+    .cage {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.1);
+      border: 8px solid rgba(255, 255, 255, 0.3);
+      position: relative;
+      overflow: hidden;
+      box-shadow: 
+        inset 0 0 60px rgba(255, 255, 255, 0.2),
+        0 20px 60px rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(10px);
+    }
+
+    .cage.spinning {
+      animation: spin 0.5s linear infinite;
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .ball {
+      position: absolute;
+      width: 45px;
+      height: 45px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      color: white;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+      box-shadow: 
+        inset -5px -5px 15px rgba(0,0,0,0.3),
+        inset 5px 5px 15px rgba(255,255,255,0.3),
+        0 5px 15px rgba(0,0,0,0.3);
+      transition: opacity 0.5s ease;
+      cursor: default;
+      user-select: none;
+    }
+
+    .ball.used {
+      opacity: 0.3;
+      filter: grayscale(0.8);
+    }
+
+    .ball.winner {
+      z-index: 100;
+      box-shadow: 0 0 30px rgba(255, 255, 255, 0.8);
+    }
+
+    .ball.red { background: linear-gradient(145deg, #ef4444, #dc2626); }
+    .ball.blue { background: linear-gradient(145deg, #3b82f6, #2563eb); }
+    .ball.yellow { background: linear-gradient(145deg, #eab308, #ca8a04); }
+    .ball.green { background: linear-gradient(145deg, #22c55e, #16a34a); }
+    .ball.purple { background: linear-gradient(145deg, #a855f7, #9333ea); }
+    .ball.orange { background: linear-gradient(145deg, #f97316, #ea580c); }
+
+    .stand {
+      position: absolute;
+      bottom: -60px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 280px;
+      height: 80px;
+      background: linear-gradient(180deg, #64748b 0%, #475569 100%);
+      border-radius: 10px 10px 20px 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+
+    .stand::before {
+      content: '';
+      position: absolute;
+      top: -40px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 60px;
+      height: 50px;
+      background: linear-gradient(180deg, #64748b 0%, #475569 100%);
+      clip-path: polygon(20% 0%, 80% 0%, 100% 100%, 0% 100%);
+    }
+
+    .display-panel {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 200px;
+      height: 50px;
+      background: #0f172a;
+      border-radius: 8px;
+      border: 3px solid #334155;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .display-text {
+      color: #22d3ee;
+      font-family: 'Courier New', monospace;
+      font-size: 0.9rem;
+      text-align: center;
+      padding: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Falling Ball Animation */
+    .falling-ball {
+      position: fixed;
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      color: white;
+      font-size: 1.5rem;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+      box-shadow: 
+        inset -5px -5px 15px rgba(0,0,0,0.3),
+        inset 5px 5px 15px rgba(255,255,255,0.3),
+        0 10px 30px rgba(0,0,0,0.5);
+      z-index: 500;
+      pointer-events: none;
+    }
+
+    .falling-ball.fall {
+      animation: fallDown 1s ease-in forwards;
+    }
+
+    .falling-ball.open {
+      animation: openBall 0.8s ease-out forwards;
+    }
+
+    @keyframes fallDown {
+      0% {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+      }
+      70% {
+        transform: translateY(300px) scale(1.2);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(400px) scale(1.5);
+        opacity: 0;
+      }
+    }
+
+    @keyframes openBall {
+      0% {
+        transform: scale(1.5);
+        opacity: 1;
+      }
+      50% {
+        transform: scale(2);
+        opacity: 0.8;
+      }
+      100% {
+        transform: scale(0);
+        opacity: 0;
+      }
+    }
+
+    /* Result Modal */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal {
+      background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%);
+      border-radius: 25px;
+      padding: 40px;
+      max-width: 650px;
+      width: 90%;
+      text-align: center;
+      transform: scale(0.8) translateY(50px);
+      transition: transform 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+      border: 4px solid #3b82f6;
+      position: relative;
+    }
+
+    .modal-overlay.active .modal {
+      transform: scale(1) translateY(0);
+    }
+
+    .modal-icon {
+      font-size: 4rem;
+      margin-bottom: 20px;
+      animation: bounce 1s ease infinite;
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    .modal h2 {
+      color: #1e293b;
+      font-size: 2rem;
+      margin-bottom: 25px;
+    }
+
+    .modal-question {
+      font-size: 1.8rem;
+      color: #334155;
+      line-height: 1.6;
+      margin-bottom: 30px;
+      min-height: 100px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(59, 130, 246, 0.1);
+      padding: 30px;
+      border-radius: 15px;
+      border-left: 5px solid #3b82f6;
+    }
+
+    .modal-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 20px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .btn {
+      padding: 12px 30px;
+      font-size: 1rem;
+      font-weight: bold;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #3b82f6 0%, #06b6d4 100%);
+      color: white;
+      box-shadow: 0 5px 20px rgba(59, 130, 246, 0.4);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 30px rgba(59, 130, 246, 0.6);
+    }
+
+    .btn-primary:disabled {
+      background: #64748b;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* Controls */
+    .controls {
+      text-align: center;
+      margin-top: 30px;
+    }
+
+    .status-text {
+      color: white;
+      font-size: 1.2rem;
+      margin-bottom: 20px;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+      min-height: 30px;
+    }
+
+    .btn-large {
+      padding: 20px 60px;
+      font-size: 1.3rem;
+    }
+
+    /* Used Questions Panel */
+    .used-questions {
+      background: rgba(255,255,255,0.1);
+      border-radius: 20px;
+      padding: 25px;
+      width: 280px;
+      max-height: 500px;
+      overflow-y: auto;
+      flex: 0 0 280px;
+    }
+
+    .used-questions h3 {
+      color: white;
+      margin-bottom: 15px;
+      text-align: center;
+      font-size: 1.1rem;
+    }
+
+    .used-question-item {
+      background: rgba(255,255,255,0.15);
+      padding: 12px 15px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      color: rgba(255,255,255,0.9);
+      font-size: 0.9rem;
+      transition: all 0.3s ease;
+    }
+
+    .used-question-item:hover {
+      background: rgba(255,255,255,0.25);
+      color: white;
+    }
+
+    .used-question-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: rgba(255,255,255,0.7);
+      padding: 30px;
+      font-style: italic;
+    }
+
+    /* Reset Button */
+    .reset-container {
+      text-align: center;
+      margin-top: 20px;
+    }
+
+    .btn-reset {
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      color: white;
+      padding: 12px 30px;
+      border-radius: 50px;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.3s ease;
+      box-shadow: 0 5px 20px rgba(239, 68, 68, 0.4);
+    }
+
+    .btn-reset:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(239, 68, 68, 0.6);
+    }
+
+    .btn-reset:disabled {
+      background: #64748b;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* Scrollbar */
+    .used-questions::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .used-questions::-webkit-scrollbar-track {
+      background: rgba(255,255,255,0.1);
+      border-radius: 10px;
+    }
+
+    .used-questions::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.3);
+      border-radius: 10px;
+    }
+
+    .used-questions::-webkit-scrollbar-thumb:hover {
+      background: rgba(255,255,255,0.5);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🎱 ТРЕНАЖЕР ВОПРОСОВ</h1>
+      <p>Генератор случайных заданий</p>
+      <div class="questions-left">
+        Осталось вопросов: <span id="questionsCount">0</span>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <!-- Левая колонка: верные ответы -->
+      <div class="used-questions">
+        <h3>✅ Ответили правильно</h3>
+        <div id="correctQuestionsList">
+          <div class="empty-state">Пока нет верных ответов</div>
+        </div>
+      </div>
+
+      <!-- Центр: барабан -->
+      <div class="machine-container">
+        <div class="machine">
+          <div class="cage" id="cage">
+            <!-- Balls will be generated here -->
+          </div>
+          <div class="stand"></div>
+          <div class="display-panel">
+            <div class="display-text" id="displayText">ГОТОВ К РАБОТЕ</div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <div class="status-text" id="statusText">Нажмите кнопку для начала</div>
+          <button class="btn btn-primary btn-large" id="spinBtn" onclick="spinMachine()">
+            🎲 Запустить
+          </button>
+        </div>
+
+        <div class="reset-container">
+          <button class="btn-reset" id="resetBtn" onclick="resetAll()" disabled>
+            🔄 Сбросить все вопросы
+          </button>
+        </div>
+      </div>
+
+      <!-- Правая колонка: ошибки -->
+      <div class="used-questions">
+        <h3>❌ Ошиблись</h3>
+        <div id="wrongQuestionsList">
+          <div class="empty-state">Пока нет ошибок</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Result Modal -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+      <div class="modal-icon">🎉</div>
+      <h2>Ваш вопрос:</h2>
+      <div class="modal-question" id="modalQuestion"></div>
+
+      <div class="modal-buttons">
+        <button class="btn btn-primary" onclick="answerCorrect()">✅ Ответил правильно</button>
+        <button class="btn btn-primary" onclick="answerWrong()">❌ Ошибся</button>
+      </div>
+
+      <button class="btn" onclick="nextQuestion()">Пропустить / позже</button>
+    </div>
+  </div>
+
+  <script>
+    const ALL_QUESTIONS = [
+   
+      "..ри..нтация",
+      "..ри..нтироваться",
+      "(от)того что",
+      "п..ром",
+      "п..р..ход",
+      "(по)окончани..",
+      "пор..жение",
+      "пор..зительный",
+      "(по)совест..",
+      "п..чталь..н",
+      "предв…рительный",
+      "пр..крат..ть",
+      "пр..т..ндовать",
+      "пр..т..нзия",
+      "р..з..денция",
+      "с..тира",
+      "св..щен..ый",
+      "с..м..фор",
+      "с..луэт",
+      "(с)налёту",
+      "(с)разбегу",
+      "(с)тем (что)бы",
+      "тр..вога",
+      "ч..мпион", 
+      "ш..велилиться"
+   
+    ];
+
+    const COLORS = ['red', 'blue', 'yellow', 'green', 'purple', 'orange'];
+    const CAGE_SIZE = 400;
+    const BALL_SIZE = 45;
+    const NUM_BALLS = 20;
+
+    let isSpinning = false;
+    let balls = [];
+    let animationId = null;
+    let availableQuestions = [...ALL_QUESTIONS];
+    let usedQuestions = [];
+    let correctQuestions = [];
+    let wrongQuestions = [];
+    let currentQuestion = null;
+    let currentQuestionAnswered = false;
+
+    function initBalls() {
+      const cage = document.getElementById('cage');
+      cage.innerHTML = '';
+      balls = [];
+
+      for (let i = 0; i < NUM_BALLS; i++) {
+        const ball = document.createElement('div');
+        ball.className = `ball ${COLORS[Math.floor(Math.random() * COLORS.length)]}`;
+        ball.textContent = i + 1;
+        
+        const maxPos = (CAGE_SIZE - BALL_SIZE) / 2;
+        const x = Math.random() * (CAGE_SIZE - BALL_SIZE) - maxPos + CAGE_SIZE/2 - BALL_SIZE/2;
+        const y = Math.random() * (CAGE_SIZE - BALL_SIZE) - maxPos + CAGE_SIZE/2 - BALL_SIZE/2;
+        
+        ball.style.left = `${x}px`;
+        ball.style.top = `${y}px`;
+        
+        cage.appendChild(ball);
+        
+        balls.push({
+          element: ball,
+          x: x,
+          y: y,
+          vx: (Math.random() - 0.5) * 4,
+          vy: (Math.random() - 0.5) * 4,
+          used: false
+        });
+      }
+
+      updateQuestionsCount();
+      updateCorrectQuestionsList();
+      updateWrongQuestionsList();
+      updateResetButton();
+    }
+
+    function updateQuestionsCount() {
+      document.getElementById('questionsCount').textContent = availableQuestions.length;
+    }
+
+    function updateCorrectQuestionsList() {
+      const list = document.getElementById('correctQuestionsList');
+      
+      if (correctQuestions.length === 0) {
+        list.innerHTML = '<div class="empty-state">Пока нет верных ответов</div>';
+        return;
+      }
+
+      list.innerHTML = correctQuestions.map((q, index) => `
+        <div class="used-question-item">
+          <strong>${index + 1}.</strong> ${q}
+        </div>
+      `).join('');
+    }
+
+    function updateWrongQuestionsList() {
+      const list = document.getElementById('wrongQuestionsList');
+      
+      if (wrongQuestions.length === 0) {
+        list.innerHTML = '<div class="empty-state">Пока нет ошибок</div>';
+        return;
+      }
+
+      list.innerHTML = wrongQuestions.map((q, index) => `
+        <div class="used-question-item">
+          <strong>${index + 1}.</strong> ${q}
+        </div>
+      `).join('');
+    }
+
+    function updateResetButton() {
+      const resetBtn = document.getElementById('resetBtn');
+      const hasAnyAnswered = usedQuestions.length > 0 || correctQuestions.length > 0 || wrongQuestions.length > 0;
+      resetBtn.disabled = !hasAnyAnswered;
+    }
+
+    function animateBalls() {
+      const maxPos = (CAGE_SIZE - BALL_SIZE) / 2;
+      
+      balls.forEach(ball => {
+        if (ball.used) return;
+        
+        ball.x += ball.vx;
+        ball.y += ball.vy;
+        
+        if (ball.x <= 0 || ball.x >= CAGE_SIZE - BALL_SIZE) {
+          ball.vx *= -1;
+          ball.x = Math.max(0, Math.min(ball.x, CAGE_SIZE - BALL_SIZE));
+        }
+        if (ball.y <= 0 || ball.y >= CAGE_SIZE - BALL_SIZE) {
+          ball.vy *= -1;
+          ball.y = Math.max(0, Math.min(ball.y, CAGE_SIZE - BALL_SIZE));
+        }
+        
+        ball.element.style.left = `${ball.x}px`;
+        ball.element.style.top = `${ball.y}px`;
+      });
+      
+      if (isSpinning) {
+        animationId = requestAnimationFrame(animateBalls);
+      }
+    }
+
+    function createFallingBall(color) {
+      const cage = document.getElementById('cage');
+      const cageRect = cage.getBoundingClientRect();
+      
+      const fallingBall = document.createElement('div');
+      fallingBall.className = `falling-ball ${color}`;
+      fallingBall.textContent = '★';
+      fallingBall.style.left = `${cageRect.left + cageRect.width/2 - 40}px`;
+      fallingBall.style.top = `${cageRect.top + cageRect.height/2}px`;
+      
+      document.body.appendChild(fallingBall);
+      
+      return fallingBall;
+    }
+
+    function spinMachine() {
+      if (isSpinning) return;
+      if (availableQuestions.length === 0) {
+        alert('Все вопросы использованы! Нажмите "Сбросить все вопросы" чтобы начать заново.');
+        return;
+      }
+      
+      isSpinning = true;
+      const cage = document.getElementById('cage');
+      const spinBtn = document.getElementById('spinBtn');
+      const displayText = document.getElementById('displayText');
+      const statusText = document.getElementById('statusText');
+      
+      cage.classList.add('spinning');
+      spinBtn.disabled = true;
+      spinBtn.textContent = '⏳ Вращение...';
+      displayText.textContent = '...';
+      statusText.textContent = 'Выбираем вопрос...';
+      
+      animateBalls();
+      
+      setTimeout(() => {
+        stopSpinning();
+      }, 2500);
+    }
+
+    function stopSpinning() {
+      isSpinning = false;
+      const cage = document.getElementById('cage');
+      const spinBtn = document.getElementById('spinBtn');
+      const displayText = document.getElementById('displayText');
+      const statusText = document.getElementById('statusText');
+      
+      cage.classList.remove('spinning');
+      
+      if (animationId) {
+        cancelAnimationFrame(animationId);
+      }
+      
+      const randomIndex = Math.floor(Math.random() * availableQuestions.length);
+      currentQuestion = availableQuestions[randomIndex];
+      
+      availableQuestions.splice(randomIndex, 1);
+      usedQuestions.push(currentQuestion);
+      
+      const availableBalls = balls.filter(b => !b.used);
+      if (availableBalls.length > 0) {
+        const winnerBall = availableBalls[Math.floor(Math.random() * availableBalls.length)];
+        winnerBall.used = true;
+        winnerBall.element.classList.add('used');
+      }
+      
+      const fallingBall = createFallingBall(COLORS[Math.floor(Math.random() * COLORS.length)]);
+      
+      displayText.textContent = 'ВОПРОС ВЫБРАН!';
+      statusText.textContent = 'Смотрите результат...';
+      spinBtn.textContent = '🎲 Запустить';
+      spinBtn.disabled = false;
+      
+      setTimeout(() => {
+        fallingBall.classList.add('fall');
+        
+        setTimeout(() => {
+          fallingBall.classList.add('open');
+          fallingBall.remove();
+          showResult(currentQuestion);
+          updateQuestionsCount();
+          updateCorrectQuestionsList();
+          updateWrongQuestionsList();
+          updateResetButton();
+        }, 1000);
+      }, 100);
+    }
+
+    function showResult(question) {
+      const modalOverlay = document.getElementById('modalOverlay');
+      const modalQuestion = document.getElementById('modalQuestion');
+      
+      modalQuestion.textContent = question;
+      currentQuestionAnswered = false;
+      modalOverlay.classList.add('active');
+    }
+
+    function nextQuestion() {
+      const modalOverlay = document.getElementById('modalOverlay');
+      const displayText = document.getElementById('displayText');
+      const statusText = document.getElementById('statusText');
+      
+      modalOverlay.classList.remove('active');
+      displayText.textContent = 'ГОТОВ К РАБОТЕ';
+      statusText.textContent = 'Нажмите кнопку для начала';
+      
+      currentQuestion = null;
+      currentQuestionAnswered = false;
+    }
+
+   function answerCorrect() {
+  if (!currentQuestion || currentQuestionAnswered) return;
+  correctQuestions.push(currentQuestion);
+  currentQuestionAnswered = true;
+  updateCorrectQuestionsList();
+  nextQuestion(); // закрываем модал и готовим следующий запуск
+}
+
+function answerWrong() {
+  if (!currentQuestion || currentQuestionAnswered) return;
+  wrongQuestions.push(currentQuestion);
+  currentQuestionAnswered = true;
+  updateWrongQuestionsList();
+  nextQuestion(); // закрываем модал и готовим следующий запуск
+}
+
+    function resetAll() {
+      if (!confirm('Вы уверены, что хотите сбросить все вопросы и начать заново?')) {
+        return;
+      }
+      
+      availableQuestions = [...ALL_QUESTIONS];
+      usedQuestions = [];
+      correctQuestions = [];
+      wrongQuestions = [];
+      
+      balls.forEach(ball => {
+        ball.used = false;
+        ball.element.classList.remove('used');
+      });
+      
+      initBalls();
+      
+      const displayText = document.getElementById('displayText');
+      const statusText = document.getElementById('statusText');
+      displayText.textContent = 'ГОТОВ К РАБОТЕ';
+      statusText.textContent = 'Нажмите кнопку для начала';
+    }
+
+    window.onload = function() {
+      initBalls();
+    };
+  </script>
+</body>
+</html>
